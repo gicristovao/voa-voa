@@ -13,7 +13,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ANAC_URL = "https://dnt.anac.pt/index.php?action=download-json"
-USER_AGENT = "voa-voa/1.0 (+https://github.com/gicristovao/voa-voa)"
+# A ANAC passou a recusar (403) pedidos que não parecem vir de um browser (dez 2026).
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": "application/json,text/html,application/xhtml+xml,*/*;q=0.8",
+    "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.8",
+    "Referer": "https://dnt.anac.pt/",
+}
 MIN_ZONES = 50
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -22,7 +31,7 @@ META_FILE = DATA_DIR / "meta.json"
 
 
 def download() -> bytes:
-    req = urllib.request.Request(ANAC_URL, headers={"User-Agent": USER_AGENT})
+    req = urllib.request.Request(ANAC_URL, headers=HEADERS)
     with urllib.request.urlopen(req, timeout=60) as resp:
         return resp.read()
 
