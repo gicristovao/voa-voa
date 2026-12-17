@@ -68,6 +68,7 @@ object ZoneRepository {
         skipIfNewerThanMs: Long = 0,
     ): Result<Boolean> = withContext(Dispatchers.IO) {
         var lastError: Throwable? = null
+        var skippedOlder = false
         val current = status(ctx)
         if (skipIfNewerThanMs > 0 && cache(ctx).exists() &&
             System.currentTimeMillis() - current.downloadedAt < skipIfNewerThanMs
@@ -78,15 +79,21 @@ object ZoneRepository {
                 val text = download(url)
                 val parsed = ZoneParser.parse(text)
                 if (parsed.zones.size < MIN_ZONES) throw IOException("Ficheiro com poucas zonas (${parsed.zones.size})")
-                // Não substituir dados mais recentes por uma cópia mais antiga.
-                if (source == SOURCE_MIRROR && !preferMirror && current.issued != null && parsed.issued != null &&
+                // Não substituir dados mais recentes por uma cópia mais antiga (telemóvel e relógio).
+                // Se a cópia for mais antiga, passa à fonte seguinte (no relógio, a ANAC).
+                if (source == SOURCE_MIRROR && current.issued != null && parsed.issued != null &&
                     parsed.issued < current.issued && cache(ctx).exists()
-                ) return@withContext Result.success(false)
+                ) {
+                    skippedOlder = true
+                    continue
+                }
                 return@withContext Result.success(save(ctx, text, parsed.issued, source))
             } catch (e: Throwable) {
                 lastError = e
             }
         }
+        // A cópia era mais antiga e a outra fonte falhou: fica tudo como estava, sem erro.
+        if (skippedOlder) return@withContext Result.success(false)
         Result.failure(lastError ?: IOException("Sem ligação"))
     }
 
