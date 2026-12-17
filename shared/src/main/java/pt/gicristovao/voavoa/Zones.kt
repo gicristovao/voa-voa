@@ -12,7 +12,7 @@ import kotlin.math.sqrt
 
 data class LatLon(val lat: Double, val lon: Double)
 
-class Poly(val outer: List<LatLon>, val holes: List<List<LatLon>>)
+data class Poly(val outer: List<LatLon>, val holes: List<List<LatLon>>)
 
 enum class ZoneType(val rank: Int) {
     NO_RESTRICTION(0), CONDITIONAL(1), REQ_AUTHORIZATION(2), PROHIBITED(3), UNKNOWN(1);

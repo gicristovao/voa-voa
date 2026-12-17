@@ -79,13 +79,19 @@ object ZoneRepository {
                 val text = download(url)
                 val parsed = ZoneParser.parse(text)
                 if (parsed.zones.size < MIN_ZONES) throw IOException("Ficheiro com poucas zonas (${parsed.zones.size})")
-                // Não substituir dados mais recentes por uma cópia mais antiga (telemóvel e relógio).
-                // Se a cópia for mais antiga, passa à fonte seguinte (no relógio, a ANAC).
-                if (source == SOURCE_MIRROR && current.issued != null && parsed.issued != null &&
-                    parsed.issued < current.issued && cache(ctx).exists()
-                ) {
-                    skippedOlder = true
-                    continue
+                if (source == SOURCE_MIRROR && cache(ctx).exists()) {
+                    // Cópia com as mesmas zonas que já temos: nada a fazer (não vai à ANAC).
+                    // Compara as zonas em si, porque os dois ficheiros têm formatos e datas diferentes.
+                    val local = runCatching { ZoneParser.parse(cache(ctx).readText()) }.getOrNull()
+                    if (local != null && local.zones == parsed.zones) {
+                        touch(ctx)
+                        return@withContext Result.success(false)
+                    }
+                    // Zonas diferentes e cópia mais antiga: não substituir; passa à fonte seguinte (no relógio, a ANAC).
+                    if (current.issued != null && parsed.issued != null && parsed.issued < current.issued) {
+                        skippedOlder = true
+                        continue
+                    }
                 }
                 return@withContext Result.success(save(ctx, text, parsed.issued, source))
             } catch (e: Throwable) {
@@ -118,6 +124,13 @@ object ZoneRepository {
     }
 
     /** Guarda os dados. Se as zonas forem iguais às guardadas, só atualiza a data da verificação. Devolve se mudaram. */
+    /** Regista que os dados foram confirmados agora, sem os alterar. */
+    private fun touch(ctx: Context) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong("downloadedAt", System.currentTimeMillis())
+            .apply()
+    }
+
     private fun save(ctx: Context, text: String, issued: String?, source: String): Boolean {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val hash = featuresHash(text)
