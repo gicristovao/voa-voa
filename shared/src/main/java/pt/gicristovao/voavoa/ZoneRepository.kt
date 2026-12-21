@@ -59,7 +59,7 @@ object ZoneRepository {
     /** Vai buscar dados novos. Devolve a fonte usada, ou erro se nenhuma funcionou. */
     /**
      * Vai buscar dados novos. Devolve true se as zonas mudaram (é preciso redesenhar), false se ficaram iguais.
-     * preferMirror: o relógio vai primeiro à cópia no GitHub (ficheiro mais leve).
+     * preferMirror: ir primeiro à cópia no GitHub (já não usado: a cópia deixou de ser atualizada em dez 2026).
      * skipIfNewerThanMs: não descarrega se a última descarga for mais recente do que isto (poupa dados).
      */
     suspend fun refresh(

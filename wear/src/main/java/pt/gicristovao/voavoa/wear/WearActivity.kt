@@ -114,7 +114,7 @@ class WearActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             loadZones()
-            if (ZoneRepository.refresh(this@WearActivity, preferMirror = true).isSuccess) loadZones()
+            if (ZoneRepository.refresh(this@WearActivity).isSuccess) loadZones()
         }
         if (WearLocation.hasPermission(this)) locate()
         else askPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
